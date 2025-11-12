@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cafetería CESU — Producción</title>
+
+  <!-- Fuente -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --brand:#0B3A86; --brand-600:#082c68; --brand-700:#06224e;
+      --accent:#FFC400; --ink:#0f172a; --muted:#64748b;
+      --surface:#f8fafc; --card:#ffffff; --border:#e2e8f0;
+    }
+    *{ box-sizing: border-box }
+    html,body{ height:100% }
+    body{
+      margin:0; color:var(--ink); background:var(--surface);
+      font:16px/1.5 "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial;
+    }
+    .navbar{
+      position:sticky; top:0; z-index:10;
+      background:var(--brand-700); color:#fff; padding:10px 16px;
+      display:flex; align-items:center; gap:16px; box-shadow:0 4px 20px rgba(0,0,0,.12)
+    }
+    .brand{ font-weight:700; letter-spacing:.3px }
+    .nav a{ color:#dbeafe; text-decoration:none; margin-right:14px; font-weight:500 }
+    .nav a:hover{ color:#fff; text-decoration:underline }
+    .btn{ cursor:pointer; border:1px solid var(--border); background:#fff; padding:10px 14px; border-radius:12px; font-weight:600 }
+    .btn.primary{ background:var(--brand); color:#fff; border-color:var(--brand-600) }
+    .btn.primary:hover{ background:var(--brand-600) }
+    .btn.warn{ background:var(--accent); border-color:var(--accent); color:#111 }
+    .btn[disabled]{ opacity:.55; cursor:not-allowed; filter:grayscale(.2) }
+    .container{ max-width:1200px; margin:28px auto; padding:0 16px }
+    .route{ display:none } .route.active{ display:block }
+    h1,h2,h3{ color:var(--brand-700); margin:0 0 10px }
+    .hero{
+      background:linear-gradient(180deg,#e3f2fd,#fff);
+      border:1px solid var(--border); border-radius:16px; padding:28px; text-align:center;
+      box-shadow:0 6px 24px rgba(2,6,23,.06)
+    }
+    .hero p{ color:var(--muted); margin:10px auto; max-width:800px }
+    .hero .hero-logo{ max-height:120px; display:block; margin:10px auto }
+    .grid{ display:grid; grid-template-columns: repeat(auto-fill,minmax(240px,1fr)); gap:18px }
+    .card{
+      background:var(--card); border:1px solid var(--border); border-radius:14px;
+      overflow:hidden; display:flex; flex-direction:column; box-shadow:0 6px 24px rgba(2,6,23,.04)
+    }
+    .thumb{
+      height:190px; display:flex; align-items:center; justify-content:center;
+      background:#f1f5f9; color:var(--brand); font-weight:800; font-size:26px; letter-spacing:.5px
+    }
+    .thumb img{ width:100%; height:100%; object-fit:cover }
+    .thumb.sm{ width:92px; height:68px; border-radius:8px }
+    .card-body{ padding:14px; display:flex; flex-direction:column; gap:8px; flex:1 }
+    .muted{ color:var(--muted); font-size:14px }
+    .price{ font-weight:700; font-size:18px }
+    .toolbar{ display:flex; gap:10px; margin-bottom:14px; align-items:center }
+    .inp{ height:42px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:#fff }
+    .row{ display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+    .cart-row{
+      border:1px solid var(--border); border-radius:12px; padding:10px;
+      display:flex; gap:12px; align-items:center; justify-content:space-between;
+      margin-bottom:10px; background:#fff
+    }
+    .footer{ margin-top:40px; padding:20px 0; color:var(--muted); text-align:center; font-size:13px }
+    .toast-mini{
+      position:fixed; right:16px; bottom:16px; background:var(--brand-700); color:#fff;
+      padding:10px 14px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,.2);
+      opacity:0; transform:translateY(8px); transition:all .25s ease; z-index:9999; pointer-events:none
+    }
+    .toast-mini.show{ opacity:1; transform:none }
+    @media (max-width: 900px){
+      .grid{ grid-template-columns: repeat(auto-fill,minmax(180px,1fr)); }
+      .thumb{ height:160px; font-size:22px }
+    }
+    @media (max-width: 600px){
+      .navbar{ flex-wrap:wrap; gap:8px }
+      .nav{ width:100%; display:flex; flex-wrap:wrap; gap:8px }
+      .container{ padding:0 12px }
+      .grid{ grid-template-columns: repeat(2,1fr); gap:12px }
+      .thumb{ height:140px }
+      .inp{ width:100% }
+      .toolbar{ flex-direction:column; align-items:stretch }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="navbar">
+    <div class="brand">Cafetería CESU</div>
+    <nav class="nav">
+      <a href="#" onclick="show('home');return false;">Inicio</a>
+      <a href="#" onclick="show('menu');return false;">Menú</a>
+      <a href="#" onclick="show('admin');return false;">Admin</a>
+    </nav>
+    <div style="margin-left:auto">
+      <button class="btn warn" onclick="show('cart');return false;">🛒 <span id="cartCount">0</span></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HOME -->
+    <section id="home" class="route active">
+      <div class="hero">
+        <h1>Cafetería CESU</h1>
+        <p>Somos el punto de reunión para recargar energías: café, bebidas frías, alimentos y postres hechos al momento. Calidad, rapidez y buen servicio dentro del plantel.</p>
+        <img src="assets/images/logo_cesu.png" alt="Logo CESU" class="hero-logo" onerror="this.style.display='none'">
+        <p><strong>Bienvenidos alumnos del plantel:</strong> para realizar una compra deberán contar con su número de cuenta del colegio al momento de llenar el formulario de pedido.</p>
+
+        <div class="cta"><button class="btn primary" onclick="show('menu')">Ver menú</button></div>
+
+        <div style="margin-top:22px;text-align:left">
+          <h3 style="margin:8px 0 12px">Previsualización</h3>
+          <div id="homePreview" class="grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MENÚ -->
+    <section id="menu" class="route">
+      <h2>Menú</h2>
+      <div class="toolbar">
+        <select id="cat" class="inp"></select>
+        <input id="q" class="inp" placeholder="Buscar...">
+      </div>
+      <div id="grid" class="grid"></div>
+    </section>
+
+    <!-- CARRITO -->
+    <section id="cart" class="route">
+      <h2>Carrito</h2>
+      <div id="cartItems"></div>
+      <div class="row" style="justify-content:space-between;margin-top:10px">
+        <div><b>Total: $<span id="total">0.00</span> MXN</b></div>
+        <div class="row">
+          <button class="btn" onclick="vaciar()">Vaciar</button>
+          <button id="goToPedido" class="btn primary" onclick="irAPedido()">Continuar a pedido</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PEDIDO -->
+    <section id="pedido" class="route">
+      <h2>Generar pedido</h2>
+      <div class="row" style="gap:8px"><span class="muted">Horario de atención: 08:00 a 14:00.</span></div>
+
+      <form id="orderForm" style="margin-top:12px" novalidate>
+        <div class="row"><input required name="nombre" class="inp" style="flex:1" placeholder="Nombre"></div>
+        <div class="row"><input required name="telefono" class="inp" style="flex:1" placeholder="Teléfono (10 dígitos MX o +52…)"></div>
+        <div class="row"><input type="email" name="correo" class="inp" style="flex:1" placeholder="Correo (opcional)"></div>
+        <div class="row">
+          <select name="modalidad" class="inp" required>
+            <option value="local">Consumir en local</option>
+            <option value="recoger">Recoger en tienda</option>
+          </select>
+          <input name="fecha" type="date" class="inp" required>
+          <input name="hora" type="time" class="inp" min="08:00" max="14:00" step="60" required>
+        </div>
+        <div class="row"><textarea name="comentarios" class="inp" rows="2" placeholder="Comentarios (opcional)"></textarea></div>
+        <div class="row">
+          <input required name="num_cuenta" class="inp" style="flex:1"
+                 placeholder="Número de cuenta (7 dígitos, no consecutivos)"
+                 inputmode="numeric" maxlength="7" pattern="\\d{7}">
+        </div>
+        <div class="row">
+          <button class="btn primary" type="submit">Confirmar pedido</button>
+          <button class="btn" type="button" onclick="show('cart')">Regresar al carrito</button>
+        </div>
+      </form>
+
+      <div id="orderResult" style="margin-top:12px"></div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="admin" class="route">
+      <h2>Panel Admin</h2>
+      <div class="row">
+        <input id="pass" type="password" class="inp">
+        <button class="btn" onclick="login()">Ingresar</button>
+      </div>
+
+      <div id="panel" style="margin-top:12px; display:none">
+        <div class="row">
+          <button class="btn" onclick="renderOrders()">Todos</button>
+          <button class="btn" onclick="renderOrders('pendiente')">Pendientes</button>
+          <button class="btn" onclick="renderOrders('entregado')">Entregados</button>
+          <button class="btn" onclick="renderOrders('cancelado')">Cancelados</button>
+          <button class="btn" onclick="localStorage.removeItem('orders');renderOrders();">Limpiar</button>
+        </div>
+        <div id="orders" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <div class="footer">Cafetería CESU</div>
+  </main>
+
+  <div id="toast-mini" class="toast-mini" role="status" aria-live="polite" aria-atomic="true" style="display:none">Agregado al carrito</div>
+
+  <script>
+    /* ====== DATA: productos con imágenes locales ====== */
+    const PRODUCTS = [
+      // Alimentos
+      {id:"CHILAQ_VERDES",name:"Chilaquiles verdes",cat:"Alimentos",desc:"Totopos en salsa verde con pollo o huevo.",price:52,image:"assets/images/chilaquiles.jpg"},
+      {id:"ENCH_ROJAS",name:"Enchiladas verdes de pollo",cat:"Alimentos",desc:"Orden de 3 con queso y crema.",price:55,image:"assets/images/enchiladas.jpg"},
+      {id:"TACOS_DORADOS_PAPA",name:"Tacos dorados de tinga de pollo",cat:"Alimentos",desc:"Orden de 4 con lechuga y salsa.",price:42,image:"assets/images/dorados.jpg"},
+      {id:"TACO_ASADA",name:"Taco de carne asada",cat:"Alimentos",desc:"Cebolla y cilantro.",price:22,image:"assets/images/bistec.jpg"},
+      {id:"SINCRONIZADAS",name:"Sincronizadas",cat:"Alimentos",desc:"Doble tortilla con jamón y queso.",price:40,image:"assets/images/sincronizada.jpeg"},
+      {id:"TORTA_POLLO",name:"Torta de milanesa",cat:"Alimentos",desc:"milanesa, aguacate y jitomate.",price:45,image:"assets/images/torta.jpg"},
+      {id:"HAMB_CLASICA",name:"Hamburguesa clásica",cat:"Alimentos",desc:"Carne, queso, lechuga y tomate.",price:60,image:"assets/images/hambur.jpg"},
+      {id:"HOT_DOG",name:"Hot dog",cat:"Alimentos",desc:"Salchicha, ketchup y mostaza.",price:30,image:"assets/images/hotdog.jpg"},
+      // Postres
+      {id:"FRESAS_CREMA",name:"Fresas con crema",cat:"Postres",desc:"Fresas frescas con crema.",price:35,image:"assets/images/fresas.jpg"},
+      {id:"ARROZ_LECHE",name:"Arroz con leche",cat:"Postres",desc:"Arroz cremoso con canela.",price:28,image:"assets/images/arroz.jpg"},
+      {id:"GAMESA_MARIAS",name:"Galletas Gamesa Marías",cat:"Postres",desc:"Paquete individual.",price:12,image:"assets/images/galletas.webp"},
+      {id:"SABRITAS_CLAS",name:"Papas Sabritas clásicas",cat:"Postres",desc:"Bolsa individual.",price:18,image:"assets/images/sabritas.webp"},
+      // Bebidas
+      {id:"CAFE_AMERICANO",name:"Café Americano",cat:"Bebidas",desc:"Espresso con agua.",price:30,image:"assets/images/cafe.avif"},
+      {id:"AGUA_SIMPLE",name:"Agua simple 600ml",cat:"Bebidas",desc:"Botella de agua natural.",price:15,image:"assets/images/agua.jpg"},
+      {id:"REF_COCA",name:"Refresco de cola",cat:"Bebidas",desc:"Botella 600 ml.",price:20,image:"assets/images/coca.webp"},
+    ];
+
+    /* ====== Helpers ====== */
+    const $ = s => document.querySelector(s);
+    function show(id){
+      document.querySelectorAll('.route').forEach(e=>e.classList.remove('active'));
+      $('#'+id).classList.add('active');
+      if(id==='menu') renderMenu();
+      if(id==='cart') renderCart();
+    }
+    function initials(t){ return t.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase(); }
+    function money(n){ return (Math.round(n*100)/100).toFixed(2); }
+    function flashToast(msg){
+      const t=document.getElementById("toast-mini"); if(!t) return;
+      t.textContent=msg||"Agregado al carrito"; t.style.display="block"; t.classList.add("show");
+      setTimeout(()=>{ t.classList.remove("show"); }, 1300);
+    }
+    function fmtDateTime(iso){ try{ return new Date(iso).toLocaleString(); }catch{ return '' } }
+
+    /* ====== Home preview ====== */
+    function renderHomePreview(){
+      const box=document.getElementById("homePreview"); if(!box) return;
+      box.innerHTML="";
+      PRODUCTS.slice(0,4).forEach(p=>{
+        const hasImg = !!p.image;
+        const card=document.createElement("div"); card.className="card";
+        card.innerHTML = `
+          <div class="thumb">${hasImg? `<img src="${p.image}" alt="${p.name}">` : initials(p.name)}</div>
+          <div class="card-body">
+            <div style="font-weight:700">${p.name}</div>
+            <div class="muted">${p.desc}</div>
+            <div class="price">$${money(p.price)} MXN</div>
+            <button class="btn primary">Agregar</button>
+          </div>`;
+        card.querySelector("button").onclick = ()=>{ addToCart(p,1); flashToast("Agregado: "+p.name); };
+        box.appendChild(card);
+      });
+    }
+
+    /* ====== Menú ====== */
+    function renderMenu(){
+      const sel=$('#cat'), q=$('#q'), grid=$('#grid');
+      if(!sel.dataset.ready){
+        const options = ['Todas las categorías','Bebidas','Alimentos','Postres'];
+        sel.innerHTML = options.map(c=>`<option>${c}</option>`).join('');
+        sel.addEventListener('change', renderMenu);
+        q.addEventListener('input', renderMenu);
+        sel.dataset.ready='1';
+      }
+      const cat=sel.value, term=(q.value||'').toLowerCase();
+      const list=PRODUCTS.filter(p=>{
+        const byCat = (cat==='Todas las categorías') || (p.cat===cat);
+        return byCat && (p.name.toLowerCase().includes(term)||p.desc.toLowerCase().includes(term));
+      });
+      grid.innerHTML='';
+      list.forEach(p=>{
+        const hasImg = !!p.image;
+        const card=document.createElement('div'); card.className='card';
+        card.innerHTML = `
+          <div class="thumb">${hasImg? `<img src="${p.image}" alt="${p.name}">` : initials(p.name)}</div>
+          <div class="card-body">
+            <div style="font-weight:700">${p.name}</div>
+            <div class="muted">${p.desc}</div>
+            <div class="price">$${money(p.price)} MXN</div>
+            <div class="muted">${p.cat}</div>
+            <button class="btn primary">Agregar al carrito</button>
+          </div>`;
+        card.querySelector('button').onclick = ()=>{ addToCart(p,1); flashToast('Agregado: '+p.name); };
+        grid.appendChild(card);
+      });
+    }
+
+    /* ====== Carrito ====== */
+    let CART = JSON.parse(localStorage.getItem('cart')||'[]');
+
+    function cartTotal(){ return CART.reduce((s,i)=>s+i.price*i.qty,0); }
+
+    function saveCart(){
+      localStorage.setItem('cart', JSON.stringify(CART));
+      $('#cartCount').textContent = CART.reduce((s,i)=>s+i.qty,0);
+      syncGoToPedidoState();
+    }
+
+    function addToCart(p, qty){
+      let it=CART.find(i=>i.id===p.id);
+      if(!it){
+        it={ id:p.id, name:p.name, price:p.price, qty:0, cat:p.cat, image:p.image||'' };
+        CART.push(it);
+      }
+      it.qty+=qty;
+      if(p.image && !it.image) it.image = p.image;
+
+      //  Oculta confirmación WhatsApp si se agrega algo nuevo
+      ocultarConfirmacionWhatsApp();
+
+      saveCart(); renderCartIfVisible();
+    }
+
+    function vaciar(){ CART=[]; saveCart(); renderCart(); }
+    function chg(idx,d){ CART[idx].qty=Math.max(1,CART[idx].qty+d); saveCart(); renderCart(); }
+    function rm(idx){ CART.splice(idx,1); saveCart(); renderCart(); }
+    function renderCartIfVisible(){ if($('#cart').classList.contains('active')) renderCart(); }
+
+    function renderCart(){
+      const c=$('#cartItems'); c.innerHTML='';
+      if(CART.length===0){
+        c.innerHTML='<div class="muted">Tu carrito está vacío.</div>';
+        $('#total').textContent='0.00'; syncGoToPedidoState(); return;
+      }
+      let total=0;
+      CART.forEach((i,idx)=>{
+        const line=i.price*i.qty; total+=line;
+        const thumb = i.image
+          ? `<div class="thumb sm"><img src="${i.image}" alt="${i.name}"></div>`
+          : `<div class="thumb sm">${initials(i.name)}</div>`;
+        const row=document.createElement('div'); row.className='cart-row';
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px">
+            ${thumb}
+            <div><b>${i.name}</b><div class="muted">${i.cat||''}</div></div>
+          </div>
+          <div class="row">
+            <button class="btn" onclick="chg(${idx},-1)">–</button>
+            <div style="min-width:40px;text-align:center">${i.qty}</div>
+            <button class="btn" onclick="chg(${idx},1)">+</button>
+          </div>
+          <div><b>$${money(line)}</b></div>
+          <button class="btn" onclick="rm(${idx})">Quitar</button>`;
+        c.appendChild(row);
+      });
+      $('#total').textContent = money(total);
+      syncGoToPedidoState();
+    }
+
+    function syncGoToPedidoState(){
+      const btn = $('#goToPedido'); if(!btn) return;
+      const disabled = cartTotal() <= 0;
+      btn.disabled = disabled;
+      btn.title = disabled ? 'Agrega productos para continuar' : '';
+    }
+    function irAPedido(){ if(cartTotal() <= 0){ return; } show('pedido'); }
+
+    /* ====== Pedido: validaciones y guardado ====== */
+    function toE164MX(raw){
+      const d = String(raw||'').replace(/\D/g,'');
+      if(!d) return ''; if(d.startsWith('52')) return d; if(d.length===10) return '52'+d; return d;
+    }
+    function isConsecutive7(s){
+      const up = "012345678901234567890", dn = "098765432109876543210";
+      return up.includes(s) || dn.includes(s);
+    }
+    function validHour(hhmm){
+      if(!hhmm) return true;
+      const [h,m] = hhmm.split(':').map(Number); const mins = h*60+m;
+      return mins >= 8*60 && mins <= 14*60;
+    }
+
+    document.getElementById('orderForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      if (CART.length === 0) { alert('Tu carrito está vacío'); return; }
+
+      const fd = new FormData(e.target);
+      const data = Object.fromEntries(fd.entries());
+
+      const reqs = ['nombre','telefono','modalidad','fecha','hora','num_cuenta'];
+      for(const k of reqs){ if(!String(data[k]||'').trim()){ alert('Completa todos los campos obligatorios.'); return; } }
+
+      const cuenta = (data.num_cuenta||'').trim();
+      if(!/^\d{7}$/.test(cuenta)){ alert('El número de cuenta debe tener exactamente 7 dígitos.'); e.target.num_cuenta.focus(); return; }
+      if(isConsecutive7(cuenta)){ alert('El número de cuenta no puede ser una secuencia consecutiva.'); e.target.num_cuenta.focus(); return; }
+
+      if(!validHour(data.hora)){ alert('El horario permitido es de 08:00 a 14:00.'); e.target.hora.focus(); return; }
+
+      const total = CART.reduce((s,i)=>s+i.price*i.qty,0);
+      const folio = 'CESU-' + Math.random().toString(36).slice(2,8).toUpperCase();
+      const items = CART.map(i=>({ ...i, fulfilled:false }));
+
+      const order = {
+        folio,
+        createdAt: new Date().toISOString(),
+        cliente: { nombre: data.nombre, telefono: data.telefono, correo: data.correo||'', numCuenta: cuenta },
+        cita: { fecha: data.fecha, hora: data.hora },
+        items,
+        total: parseFloat(total.toFixed(2)),
+        status: 'pendiente'
+      };
+      const orders = JSON.parse(localStorage.getItem('orders')||'[]');
+      orders.push(order);
+      localStorage.setItem('orders', JSON.stringify(orders));
+
+      //  Mostrar confirmación por WhatsApp (mensaje + botón)
+      mostrarConfirmacionWhatsApp(order);
+
+      // Limpiar carrito y formulario (conservamos el aviso en pantalla)
+      vaciar();
+      e.target.reset();
+      show('pedido');
+    });
+
+    /* ====== Admin ====== */
+    function login(){
+      if($('#pass').value==='290818'){
+        $('#panel').style.display='block';
+        renderOrders();
+      } else alert('Contraseña incorrecta');
+    }
+
+    function renderOrders(filter){
+      const box=$('#orders');
+      const orders=JSON.parse(localStorage.getItem('orders')||'[]');
+      const list=filter? orders.filter(o=>o.status===filter):orders;
+      if(list.length===0){ box.innerHTML='<div class="muted">Sin pedidos.</div>'; return; }
+
+      let html='<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">';
+      list.forEach(o=>{
+        const allFulfilled = (o.items||[]).every(it=>!!it.fulfilled);
+        const madeAt = fmtDateTime(o.createdAt);
+        const dateLine = `${o.cita?.fecha||''} ${o.cita?.hora||''}`.trim();
+
+        const itemsHtml = (o.items||[]).map((it,idx)=>`
+          <label style="display:flex;gap:8px;align-items:center;margin:4px 0">
+            <input type="checkbox" ${it.fulfilled?'checked':''} onchange="toggleItem('${o.folio}', ${idx})">
+            <span>${it.qty} × ${it.name}</span>
+          </label>
+        `).join('');
+
+        const waNum = toE164MX(o.cliente?.telefono||'');
+        const faltantes = (o.items||[]).filter(it=>!it.fulfilled).map(it=>`${it.qty} × ${it.name}`).join(', ');
+        const waText = faltantes
+          ? `Hola ${o.cliente?.nombre||''}, de tu pedido ${o.folio} nos falta(n): ${faltantes}. ¿Deseas reemplazar o cancelar esos artículos?`
+          : `Hola ${o.cliente?.nombre||''}, tu pedido ${o.folio} está listo para entrega.`;
+        const waUrl = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(waText)}` : '';
+
+        html+=`
+          <div class="card">
+            <div class="card-body">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong>${o.folio}</strong><span class="muted">${o.status}</span>
+              </div>
+              <div class="muted">${o.cliente?.nombre||''} · ${o.cliente?.telefono||''}</div>
+              <div class="muted">Realizado: ${madeAt}</div>
+              <div>${dateLine ? 'Programado: '+dateLine : ''}</div>
+
+              <div style="margin-top:8px">
+                <div style="font-weight:600;margin-bottom:6px">Productos</div>
+                ${itemsHtml || '<div class="muted">Sin artículos.</div>'}
+              </div>
+
+              <div class="row" style="margin-top:10px">
+                <button class="btn" onclick="markDelivered('${o.folio}')" ${allFulfilled? '' : 'disabled'}>Entregado</button>
+                <button class="btn" onclick="markCanceled('${o.folio}')">Cancelar</button>
+                ${waUrl ? `<a class="btn" target="_blank" href="${waUrl}">WhatsApp</a>` : '<button class="btn" disabled>WhatsApp</button>'}
+              </div>
+
+              <div class="price" style="margin-top:6px">$${(o.total||0).toFixed(2)} MXN</div>
+            </div>
+          </div>`;
+      });
+      html+='</div>';
+      box.innerHTML=html;
+    }
+
+    function toggleItem(folio, idx){
+      const orders=JSON.parse(localStorage.getItem('orders')||'[]');
+      const i = orders.findIndex(o=>o.folio===folio);
+      if(i<0) return;
+      const item = orders[i].items?.[idx];
+      if(!item) return;
+      item.fulfilled = !item.fulfilled;
+      localStorage.setItem('orders', JSON.stringify(orders));
+      renderOrders(orders[i].status);
+    }
+    function markDelivered(folio){
+      const orders=JSON.parse(localStorage.getItem('orders')||'[]');
+      const i = orders.findIndex(o=>o.folio===folio);
+      if(i<0) return;
+      orders[i].status='entregado';
+      localStorage.setItem('orders', JSON.stringify(orders));
+      renderOrders('pendiente');
+    }
+    function markCanceled(folio){
+      const orders=JSON.parse(localStorage.getItem('orders')||'[]');
+      const i = orders.findIndex(o=>o.folio===folio);
+      if(i<0) return;
+      orders[i].status='cancelado';
+      localStorage.setItem('orders', JSON.stringify(orders));
+      renderOrders('pendiente');
+    }
+
+    /* ====== Confirmación WhatsApp (pedido) ====== */
+    function mostrarConfirmacionWhatsApp(order) {
+      const box = document.getElementById("orderResult");
+      if (!box) return;
+
+      const tel = order.cliente?.telefono || "";
+      const nombre = order.cliente?.nombre || "cliente";
+      const folio = order.folio || "sin folio";
+      const texto = `Hola ${nombre}, tu pedido (${folio}) ha sido confirmado.\n\nResumen:\n` +
+        order.items.map(i => `• ${i.qty} × ${i.name}`).join("\n") +
+        `\n\nTotal: $${order.total.toFixed(2)} MXN\nGracias por tu compra en Cafetería CESU.`;
+
+      const d = tel.replace(/\D/g,"");
+      const numFinal = d.startsWith("52") ? d : (d.length===10 ? "52"+d : d);
+
+      box.innerHTML = `
+        <div style="margin-top:15px; text-align:center; background:#e8f0ff; padding:14px; border-radius:12px;">
+          <p style="margin:0 0 8px; color:#0b3a86;"><b>Pedido confirmado</b><br>Presiona para enviar confirmación por WhatsApp</p>
+          <a href="https://wa.me/${numFinal}?text=${encodeURIComponent(texto)}" target="_blank"
+             style="display:inline-block; background:#25D366; color:white; padding:10px 18px; border-radius:8px;
+                    font-weight:600; text-decoration:none;">
+            📱 Enviar confirmación
+          </a>
+        </div>`;
+    }
+    function ocultarConfirmacionWhatsApp() {
+      const box = document.getElementById("orderResult");
+      if (box) box.innerHTML = "";
+    }
+
+    /* ====== Init ====== */
+    document.addEventListener('DOMContentLoaded', ()=>{
+      document.querySelectorAll('.route').forEach(e=>e.classList.remove('active'));
+      $('#home').classList.add('active');
+      renderHomePreview();
+      const cc = (JSON.parse(localStorage.getItem('cart')||'[]')).reduce((s,i)=>s+i.qty,0);
+      $('#cartCount').textContent = cc;
+      syncGoToPedidoState();
+    });
+  </script>
+</body>
+</html>
+
